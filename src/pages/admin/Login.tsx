@@ -6,7 +6,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import LoadingSpinner from '../../components/LoadingSpinner';
 
 const AdminLogin: React.FC = () => {
-  const [username, setUsername] = useState('');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -20,15 +20,16 @@ const AdminLogin: React.FC = () => {
     setLoading(true);
     setError('');
 
-    // Simular delay de autenticação
-    await new Promise(resolve => setTimeout(resolve, 1000));
-
-    const success = login(username, password);
+    // Supabase uses email for login
+    const { success, error: loginError } = await login(email, password);
     
     if (success) {
       navigate('/admin/dashboard');
     } else {
-      setError('Credenciais inválidas. Tente: admin / admin123');
+      setError(loginError || 'Credenciais inválidas.');
+      if (loginError === 'Invalid login credentials') {
+        setError('Email ou senha inválidos.');
+      }
     }
     
     setLoading(false);
@@ -60,17 +61,17 @@ const AdminLogin: React.FC = () => {
 
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
-                Usuário
+                Email
               </label>
               <div className="relative">
                 <User className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
                 <input
-                  type="text"
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
                   required
                   className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent"
-                  placeholder="Digite seu usuário"
+                  placeholder="Digite seu email"
                 />
               </div>
             </div>
@@ -118,9 +119,9 @@ const AdminLogin: React.FC = () => {
           <div className="mt-6 p-4 bg-gray-50 rounded-lg">
             <h3 className="font-semibold text-gray-700 mb-2">Credenciais de Teste:</h3>
             <div className="text-sm text-gray-600 space-y-1">
-              <p><strong>Admin:</strong> admin / admin123</p>
-              <p><strong>Manager:</strong> manager / admin123</p>
-              <p><strong>Staff:</strong> funcionario1 / admin123</p>
+              <p><strong>Admin:</strong> `admin@cafecolonial.com` / `admin123`</p>
+              <p><strong>Manager:</strong> `manager@cafecolonial.com` / `admin123`</p>
+              <p><strong>Staff:</strong> `staff@cafecolonial.com` / `admin123`</p>
             </div>
           </div>
 

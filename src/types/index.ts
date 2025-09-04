@@ -1,63 +1,30 @@
-export interface Mesa {
-  id: number;
-  numero: number;
-  capacidade: number;
-  localizacao: string;
+import { Database } from './supabase';
+
+export type Mesa = Omit<Database['public']['Tables']['mesas']['Row'], 'status'> & {
   disponivel: boolean;
-  status: 'livre' | 'ocupada' | 'reservada' | 'indisponivel';
-  observacoes?: string;
-  created_at: string;
-}
+  status: Database['public']['Enums']['mesa_status'];
+};
 
-export interface Categoria {
-  id: number;
-  nome: string;
-  descricao: string;
-  ativa: boolean;
-  ordem: number;
-  created_at: string;
-}
+export type Categoria = Database['public']['Tables']['categorias']['Row'];
 
-export interface ItemCardapio {
-  id: number;
-  nome: string;
-  descricao: string;
-  preco: number;
+export type ItemCardapio = Omit<Database['public']['Tables']['itens_cardapio']['Row'], 'categoria_id'> & {
   categoria_id: number;
   categoria?: Categoria;
-  disponivel: boolean;
-  imagem_url: string;
-  tempo_preparo: number;
-  created_at: string;
-}
+};
 
-export interface Reserva {
-  id: number;
-  codigo: string;
-  nome_contato: string;
-  telefone: string;
-  email: string;
-  data_reserva: string;
-  horario_inicio: string;
-  horario_fim: string;
-  num_pessoas: number;
+export type Reserva = Omit<Database['public']['Tables']['reservas']['Row'], 'mesa_id'> & {
   mesa_id: number;
   mesa?: Mesa;
-  valor_garantia: number;
-  status: 'pendente' | 'confirmada' | 'cancelada' | 'finalizada';
-  stripe_payment_id?: string;
-  observacoes?: string;
-  created_at: string;
-}
+};
 
-export interface User {
-  id: number;
+export type User = {
+  id: string;
   username: string;
   email: string;
-  role: 'admin' | 'manager' | 'staff';
+  role: Database['public']['Enums']['user_role'];
   ativo: boolean;
   created_at: string;
-}
+};
 
 export interface CartItem {
   item: ItemCardapio;

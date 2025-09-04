@@ -10,6 +10,7 @@ import LoadingSpinner from '../../components/LoadingSpinner';
 const Mesas: React.FC = () => {
   const [mesas, setMesas] = useState<Mesa[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedMesa, setSelectedMesa] = useState<Mesa | null>(null);
   const [formLoading, setFormLoading] = useState(false);
@@ -20,11 +21,13 @@ const Mesas: React.FC = () => {
 
   const fetchMesas = async () => {
     setLoading(true);
+    setError(null);
     try {
       const data = await getMesas();
       setMesas(data);
-    } catch (error) {
+    } catch (error: any) {
       console.error("Failed to fetch mesas:", error);
+      setError("Falha ao carregar as mesas. Tente novamente mais tarde.");
     } finally {
       setLoading(false);
     }
@@ -40,18 +43,19 @@ const Mesas: React.FC = () => {
     setSelectedMesa(null);
   };
 
-  const handleSaveMesa = async (formData: Omit<Mesa, 'id' | 'created_at'> | Partial<Mesa>) => {
+  const handleSaveMesa = async (formData: any) => {
     setFormLoading(true);
     try {
       if (selectedMesa) {
         await updateMesa(selectedMesa.id, formData);
       } else {
-        await addMesa(formData as Omit<Mesa, 'id' | 'created_at'>);
+        await addMesa(formData);
       }
       fetchMesas();
       handleCloseModal();
     } catch (error) {
       console.error("Failed to save mesa:", error);
+      alert("Falha ao salvar a mesa.");
     } finally {
       setFormLoading(false);
     }
@@ -64,6 +68,7 @@ const Mesas: React.FC = () => {
         fetchMesas();
       } catch (error) {
         console.error("Failed to delete mesa:", error);
+        alert("Falha ao excluir a mesa.");
       }
     }
   };
@@ -98,6 +103,13 @@ const Mesas: React.FC = () => {
           <span>Adicionar Mesa</span>
         </button>
       </div>
+
+      {error && (
+        <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative mb-4" role="alert">
+          <strong className="font-bold">Erro: </strong>
+          <span className="block sm:inline">{error}</span>
+        </div>
+      )}
 
       <div className="bg-white rounded-lg shadow-md overflow-hidden">
         <table className="min-w-full divide-y divide-gray-200">

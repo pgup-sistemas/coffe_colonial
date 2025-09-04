@@ -1,57 +1,67 @@
-import { mockMesas, mockItensCardapio, mockCategorias, mockReservas } from '../data/mockData';
+import { supabase } from '../lib/supabaseClient';
 import { Mesa, ItemCardapio, Categoria, Reserva } from '../types';
+import { Database } from '../types/supabase';
 
-// NOTE: This is a temporary API layer using mock data.
-// Once Supabase is connected, these functions will be updated
-// to fetch data from the Supabase client.
+type MesaInsert = Database['public']['Tables']['mesas']['Insert'];
+type MesaUpdate = Database['public']['Tables']['mesas']['Update'];
+type ReservaInsert = Database['public']['Tables']['reservas']['Insert'];
 
+// --- Mesas ---
 export const getMesas = async (): Promise<Mesa[]> => {
-  // Replace with Supabase call:
-  // const { data, error } = await supabase.from('mesas').select('*');
-  // if (error) throw error;
-  // return data;
-  return Promise.resolve(mockMesas);
+  const { data, error } = await supabase.from('mesas').select('*').order('numero', { ascending: true });
+  if (error) throw new Error(error.message);
+  // O status 'livre' implica que está disponível. Adicionamos a propriedade para compatibilidade.
+  return data.map(m => ({ ...m, disponivel: m.status === 'livre' }));
 };
 
-export const getItensCardapio = async (): Promise<ItemCardapio[]> => {
-  return Promise.resolve(mockItensCardapio);
+export const addMesa = async (newMesaData: MesaInsert): Promise<Mesa> => {
+  const { data, error } = await supabase.from('mesas').insert(newMesaData).select().single();
+  if (error) throw new Error(error.message);
+  return { ...data, disponivel: data.status === 'livre' };
 };
 
-export const getCategorias = async (): Promise<Categoria[]> => {
-  return Promise.resolve(mockCategorias);
-};
-
-export const getReservas = async (): Promise<Reserva[]> => {
-  return Promise.resolve(mockReservas);
-};
-
-// Example of a CRUD operation for Mesas
-export const addMesa = async (newMesaData: Omit<Mesa, 'id' | 'created_at'>): Promise<Mesa> => {
-  console.log("Adding new mesa (mock):", newMesaData);
-  const newMesa: Mesa = {
-    id: Math.max(...mockMesas.map(m => m.id)) + 1,
-    ...newMesaData,
-    created_at: new Date().toISOString(),
-  };
-  mockMesas.push(newMesa);
-  return Promise.resolve(newMesa);
-};
-
-export const updateMesa = async (mesaId: number, updatedMesaData: Partial<Mesa>): Promise<Mesa> => {
-  console.log(`Updating mesa ${mesaId} (mock):`, updatedMesaData);
-  const mesaIndex = mockMesas.findIndex(m => m.id === mesaId);
-  if (mesaIndex === -1) throw new Error("Mesa not found");
-  
-  const updatedMesa = { ...mockMesas[mesaIndex], ...updatedMesaData };
-  mockMesas[mesaIndex] = updatedMesa;
-  return Promise.resolve(updatedMesa);
+export const updateMesa = async (mesaId: number, updatedMesaData: MesaUpdate): Promise<Mesa> => {
+  const { data, error } = await supabase.from('mesas').update(updatedMesaData).eq('id', mesaId).select().single();
+  if (error) throw new Error(error.message);
+  return { ...data, disponivel: data.status === 'livre' };
 };
 
 export const deleteMesa = async (mesaId: number): Promise<{ success: boolean }> => {
-  console.log(`Deleting mesa ${mesaId} (mock)`);
-  const mesaIndex = mockMesas.findIndex(m => m.id === mesaId);
-  if (mesaIndex === -1) throw new Error("Mesa not found");
+  const { error } = await supabase.from('mesas').delete().eq('id', mesaId);
+  if (error) throw new Error(error.message);
+  return { success: true };
+};
+
+// --- Cardápio ---
+export const getItensCardapio = async (): Promise<ItemCardapio[]> => {
+  const { data, error } = await supabase.from('itens_cardapio').select('*, categorias(*)');
+  if (error) throw new Error(error.message);
   
-  mockMesas.splice(mesaIndex, 1);
-  return Promise.resolve({ success: true });
+  return data.map(item => ({
+    ...item,
+    preco: item.preco,
+    categoria: item.categorias as Categoria,
+  })) as ItemCardapio[];
+};
+
+export const getCategorias = async (): Promise<Categoria[]> => {
+  const { data, error } = await supabase.from('categorias').select('*').order('ordem');
+  if (error) throw new Error(error.message);
+  return data;
+};
+
+// --- Reservas ---
+export const getReservas = async (): Promise<Reserva[]> => {
+  const { data, error } = await supabase.from('reservas').select('*, mesas(*)');
+  if (error) throw new Error(error.message);
+  return data.map(r => ({
+    ...r,
+    mesa: r.mesas ? { ...r.mesas, disponivel: r.mesas.status === 'livre' } : undefined
+  })) as unknown as Reserva[];
+};
+
+export const addReserva = async (newReservaData: ReservaInsert): Promise<Reserva> => {
+    const { data, error } = await supabase.from('reservas').insert(newReservaData).select().single();
+    if (error) throw new Error(error.message);
+    return data as unknown as Reserva;
 };
